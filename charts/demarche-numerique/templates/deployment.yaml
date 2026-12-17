@@ -34,4 +34,50 @@ spec:
               memory: {{ .Values.resources.requests.memory }}
           ports:
             - containerPort: 8000   # Port interne de l’app (à adapter)
+---
+# PostgreSQL Configuration using Red Hat Hardened Image
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: "{{ .Release.Namespace }}-postgres"
+  labels:
+    app: {{ .Chart.Name }}
+    chart: "{{ .Chart.Name }}-{{ .Chart.Version }}"
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: {{ .Chart.Name }}
+  template:
+    metadata:
+      labels:
+        app: {{ .Chart.Name }}
+    spec:
+      containers:
+        - name: "{{ .Chart.Name }}-postgres"
+          image: registry.access.redhat.com/hi/postgresql:latest
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: POSTGRES_USER
+              value: {{ .Values.database.user | quote }}
+            - name: POSTGRES_PASSWORD
+              value: {{ .Values.database.password | quote }}
+              #valueFrom:
+              #  secretKeyRef:
+              #    name: {{ .Values.database.existingSecret }}
+              #    key: {{ .Values.database.secretKey }}
+            - name: POSTGRES_DB
+              value: {{ .Values.database.name | quote }}
+          ports:
+            - name: postgres
+              containerPort: 5432
+              protocol: TCP
+              # persistence:
+              #   enabled: true
+              #   size: 10Gi
+          readinessProbe:
+            exec:
+              command: ["pg_isready", "-U", {{ .Values.database.user | quote }}]
+            initialDelaySeconds: 5
+            periodSeconds: 5
 ...

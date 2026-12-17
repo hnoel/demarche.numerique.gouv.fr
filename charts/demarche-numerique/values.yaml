@@ -6,6 +6,11 @@ image:
   tag: "main"
   pullPolicy: IfNotPresent
 
+database:
+  username: "tps_development"
+  password: "tps_development"
+  name: "tps"
+
 service:
   type: ClusterIP
   port: 80
@@ -103,7 +108,7 @@ env:
   - name: DB_DATABASE
     value: "tps"
   - name: DB_HOST
-    value: "postgres"
+    value: ""demarche-numerique-postgres.database.svc.cluster.local"
   - name: DB_PASSWORD
     value: "tps_development"
   - name: DB_POOL
