@@ -82,13 +82,14 @@ spec:
       USER userapp
       WORKDIR ${APP_PATH}
       COPY --from=git /tmp/image_magick_policy.xml /etc/ImageMagick-6/policy.xml
+      #---------------------------------------------------------------------------------
       FROM preprod AS prod
       #----- Building js dependencies (node_modules)
       RUN (curl -fsSL https://bun.sh/install | bash)
       COPY --from=git /tmp/package.json /tmp/bun.lock* ./
       COPY --from=git /tmp/patches ./patches/
       COPY --chown=userapp:userapp --from=bun /app/node_modules ${APP_PATH}/node_modules
-      RUN .bun/bin/bun install --production
+      RUN ${APP_PATH}/.bun/bin/bun install --production
       #----- Bundle gems: copy from builder container the dependency gems
       #cf https://imagetragick.com/
       COPY --chown=userapp:userapp --from=builder /app ${APP_PATH}/
@@ -255,7 +256,7 @@ spec:
       # copy bundle config
       COPY --chown=userapp:userapp --from=prod /usr/local/bundle/config /usr/local/bundle/config
       # copy 'slim' app folder 
-      COPY --chown=userapp:userapp --from=prod /app ${APP_PATH}/
+      COPY --chown=userapp:userapp --from=prod ${APP_PATH}/ ${APP_PATH}/
       # Runtime user compatibility for both OpenShift and Kubernetes
       USER root
       RUN chgrp -R 0 ${APP_PATH}/ && \
