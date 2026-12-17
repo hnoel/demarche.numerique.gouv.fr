@@ -108,7 +108,7 @@ env:
   - name: DB_DATABASE
     value: "tps"
   - name: DB_HOST
-    value: ""demarche-numerique-postgres.database.svc.cluster.local"
+    value: "demarche-numerique-postgres.database.svc.cluster.local"
   - name: DB_PASSWORD
     value: "tps_development"
   - name: DB_POOL
