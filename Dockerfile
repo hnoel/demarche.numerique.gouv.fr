@@ -1,35 +1,32 @@
 #---------------------------------------------------------------------------------
 # Build node_modules dependencies using Bun image
 #---------------------------------------------------------------------------------
-FROM oven/bun:1 AS bun
+FROM docker.io/oven/bun:1 AS bun
 WORKDIR /app
-COPY package.json bun.lock* ./
-COPY patches ./patches/
+COPY package.json bun.lock* /app/
+COPY patches /app/patches/
+ENV DSFR_ACCEPT_LICENSE='1'
 RUN bun install --frozen-lockfile --production
-
 #--------------------------------------------------
 # Builder
 # Intermediate container to bundle all gems
 # Building gems requires dev librairies we don't need in production container
 #--------------------------------------------------
 FROM ruby:3.4.5-slim AS base
-
 # Avoid warnings by switching to noninteractive
 ARG DEBIAN_FRONTEND=noninteractive
 
 FROM base AS builder
-
 RUN /usr/bin/apt-get update && \
     /usr/bin/apt-get install --no-install-recommends -y curl build-essential git libpq-dev libicu-dev zlib1g-dev libyaml-dev gnupg zip && \
     (curl -sL "https://deb.nodesource.com/setup_22.x" | bash -) && \
     /usr/bin/apt-get install -y nodejs && \
     /usr/bin/apt-get clean && \
     rm -rf /var/lib/apt/lists/*
-
 ENV INSTALL_PATH=/app
 RUN mkdir -p ${INSTALL_PATH}
 WORKDIR ${INSTALL_PATH}
-COPY Gemfile Gemfile.lock ./
+COPY Gemfile Gemfile.lock ${INSTALL_PATH}/
 
 # sassc https://github.com/sass/sassc-ruby/issues/146#issuecomment-608489863
 RUN bundle config specific_platform x86_64-linux && \
