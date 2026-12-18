@@ -54,15 +54,15 @@ RUN adduser --disabled-password --home ${APP_PATH} userapp
 USER userapp
 WORKDIR ${APP_PATH}
 
-ADD image_magick_policy.xml /etc/ImageMagick-6/policy.xml
+ADD ./image_magick_policy.xml /etc/ImageMagick-6/policy.xml
 
 FROM preprod AS prod
 #----- Building js dependencies (node_modules)
 RUN (curl -fsSL https://bun.sh/install | bash)
-COPY package.json bun.lock* ./
-COPY patches ./patches/
+COPY ./package.json ./bun.lock* ${APP_PATH}
+COPY ./patches ${APP_PATH}/patches/
 COPY --chown=userapp:userapp --from=bun /app/node_modules ${APP_PATH}/node_modules
-RUN .bun/bin/bun install --production
+RUN ${APP_PATH}/.bun/bin/bun install --production
 
 #----- Bundle gems: copy from builder container the dependency gems
 #cf https://imagetragick.com/
@@ -222,6 +222,7 @@ ENV \
     WEASYPRINT_URL="" \
     YAHOO_CLIENT_ID="" \
     YAHOO_CLIENT_SECRET=""
+
 #----- Precompile assets
 RUN RAILS_ENV=production NODE_OPTIONS=--max-old-space-size=4000 bundle exec rails assets:precompile --trace
 
@@ -235,7 +236,7 @@ FROM preprod AS prod-slim
 # copy bundle config
 COPY --chown=userapp:userapp --from=prod /usr/local/bundle/config /usr/local/bundle/config
 # copy 'slim' app folder 
-COPY --chown=userapp:userapp --from=prod /app ${APP_PATH}/
+COPY --chown=userapp:userapp --from=prod ${APP_PATH}/ ${APP_PATH}/
 
 # Runtime user compatibility for both OpenShift and Kubernetes
 USER root
