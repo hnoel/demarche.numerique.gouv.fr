@@ -1,4 +1,6 @@
 #!/bin/sh
+# Set PATH here: a runtime PATH containing a literal "${PATH}" hides bundle
+export PATH="/usr/local/bundle/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/app/.bun/bin:$PATH"
 ##############################################################################
 # Copyright 2026 Christian LAUTIER
 #

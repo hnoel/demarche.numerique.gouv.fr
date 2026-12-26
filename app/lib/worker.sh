@@ -1,4 +1,6 @@
 #!/bin/sh
+# Set PATH here: a runtime PATH containing a literal "${PATH}" hides bundle
+export PATH="/usr/local/bundle/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/app/.bun/bin:$PATH"
 # See origin: https://stackoverflow.com/a/62955241
 # Variable DELAYED_JOB_ARGS contains the arguments for delayed jobs for, e.g. defining queues and worker pools.
 
