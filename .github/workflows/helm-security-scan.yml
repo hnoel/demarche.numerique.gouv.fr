@@ -1,13 +1,10 @@
 ---
 name: Helm Security Scan
 
+# Runs from sast.yml, or manually
 on:
   workflow_dispatch: {}
-  pull_request: {}
-  push:
-    branches: [main]
-    paths:
-      - 'charts/**'
+  workflow_call: {}
 
 permissions: 
   security-events: write
@@ -53,6 +50,14 @@ jobs:
           format: 'sarif'
           output: 'trivy-results.sarif'
 
+      - name: Keep trivy SARIF
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sarif-trivy
+          path: trivy-results.sarif
+          retention-days: 5
+
       - name: Upload Trivy scan results
         uses: github/codeql-action/upload-sarif@v4
         with:
@@ -81,7 +86,15 @@ jobs:
           directory: rendered/
           framework: kubernetes
           output_format: sarif
-          output_file_path: checkov-results.sarif
+          output_file_path: console,checkov-results.sarif
+
+      - name: Keep checkov SARIF
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sarif-checkov
+          path: checkov-results.sarif
+          retention-days: 5
 
       - name: Upload Checkov results
         uses: github/codeql-action/upload-sarif@v4

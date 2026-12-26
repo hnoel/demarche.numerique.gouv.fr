@@ -1,13 +1,10 @@
 ---
 name: scan with KICS and upload SARIF
 
-# Configures this workflow to run manually or every time a change is pushed to the branch called `master`.
+# Runs from sast.yml, or manually
 on:
   workflow_dispatch: {}
-  push:
-    branches: ['main']
-  #pull_request:
-  #  branches: [main]
+  workflow_call: {}
 
 jobs:
   kics-job:
@@ -51,18 +48,22 @@ jobs:
           # - results-dir/results.sarif
           ignore_on_exit: results
           output_path: results-dir
-          enable_comments: true
+          enable_comments: false
           output_formats: 'sarif'
       - name: Upload Kics results
         uses: github/codeql-action/upload-sarif@v4
         if: always()
         with:
           sarif_file: results-dir/results.sarif
-      - name: 'Upload Artifact'
+      - name: Name the KICS report
+        if: always()
+        run: cp results-dir/results.sarif kics.sarif
+      - name: Keep kics SARIF
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: kics.sarif
-          path: results-dir/results.sarif
+          name: sarif-kics
+          path: kics.sarif
           retention-days: 5
       # - name: Upload SARIF file (require paid subscription)
       #   uses: github/codeql-action/upload-sarif@v4

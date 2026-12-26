@@ -1,0 +1,42 @@
+---
+name: SAST
+
+on:
+  workflow_dispatch: {}
+  pull_request: {}
+  push:
+    branches: [main]
+
+permissions:
+  actions: read
+  contents: read
+  security-events: write
+
+jobs:
+  kics:
+    uses: ./.github/workflows/kics_scan.yml
+
+  helm:
+    uses: ./.github/workflows/helm-security-scan.yml
+
+  archive:
+    name: Archive SARIF results
+    needs: [kics, helm]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all SARIF files
+        uses: actions/download-artifact@v4
+        with:
+          pattern: sarif-*
+          path: sarif
+          merge-multiple: true
+
+      - name: Upload single archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: sast-sarif
+          path: sarif/
+          if-no-files-found: error
+          retention-days: 30
+...
