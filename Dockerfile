@@ -245,5 +245,6 @@ RUN chgrp -R 0 ${APP_PATH}/ && \
 USER userapp
 
 EXPOSE 3000
-ENTRYPOINT ["/app/app/lib/docker-entry-point.sh"]
+# Set PATH here so a runtime override (Helm, --env-file) cannot hide "bundle"
+ENTRYPOINT ["/usr/bin/env", "PATH=/usr/local/bundle/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/app/.bun/bin", "/app/app/lib/docker-entry-point.sh"]
 CMD ["rails", "server", "-b", "0.0.0.0"]
