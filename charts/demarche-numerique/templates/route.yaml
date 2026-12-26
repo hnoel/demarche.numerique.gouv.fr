@@ -14,7 +14,7 @@ spec:
   {{- if .Values.route.tls }}
   tls:
     termination: edge
-    insecureSkipVerification: false
+  #  insecureSkipVerification: false
   {{- end }}
 {{- end }}
 ...

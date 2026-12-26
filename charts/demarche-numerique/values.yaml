@@ -2,8 +2,10 @@
 replicaCount: 2
 
 image:
-  repository: ghcr.io/hnoel/demarche.numerique.gouv.fr
-  tag: "main"
+  repository: image-registry.openshift-image-registry.svc:5000/hnoel-dev/demarche-numerique
+  tag: "latest"
+  #repository: ghcr.io/hnoel/demarche.numerique.gouv.fr
+  #tag: "main"
   pullPolicy: IfNotPresent
 
 database:
@@ -17,7 +19,7 @@ service:
 
 route:
   enabled: true
-  host: demarche.numerique.gouv.fr # à surcharger en prod
+  host: "" #demarche.numerique.gouv.fr # à surcharger en prod
   tls: true
 
 resources:
@@ -71,8 +73,8 @@ env:
     value: ""
   - name: API_ISPF_URL
     value: ""
-  - name: API_ADRESSE_URL
-    value: "https://data.geopf.fr/geocodage"
+  #- name: API_ADRESSE_URL
+  #  value: "https://data.geopf.fr/geocodage"
   - name: API_ISPF_PASSWORD
     value: ""
   - name: API_ISPF_USER
@@ -108,7 +110,7 @@ env:
   - name: DB_DATABASE
     value: "tps"
   - name: DB_HOST
-    value: "demarche-numerique-postgres.database.svc.cluster.local"
+    value: "demarche-numerique-postgres.database.svc.cluster.local" # TODO : fix that PG::ConnectionBad: could not translate host name "demarche-numerique-postgres.database.svc.cluster.local" to address: Name or service not known (PG::ConnectionBad)
   - name: DB_PASSWORD
     value: "tps_development"
   - name: DB_POOL
