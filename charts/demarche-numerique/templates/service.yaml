@@ -14,4 +14,20 @@ spec:
       name: http
   selector:
     app: {{ .Chart.Name }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-postgres
+  labels:
+    app: {{ .Chart.Name }}
+spec:
+  type: {{ .Values.service.type }}
+  ports:
+    - port: {{ .Values.database.port }}
+      targetPort: 5432
+      protocol: TCP
+      name: db
+  selector:
+    app: {{ .Chart.Name }}
 ...

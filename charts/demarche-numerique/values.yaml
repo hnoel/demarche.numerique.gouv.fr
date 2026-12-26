@@ -12,6 +12,7 @@ database:
   username: "tps_development"
   password: "tps_development"
   name: "tps"
+  port: 5432
 
 service:
   type: ClusterIP
@@ -110,7 +111,7 @@ env:
   - name: DB_DATABASE
     value: "tps"
   - name: DB_HOST
-    value: "demarche-numerique-postgres.database.svc.cluster.local" # TODO : fix that PG::ConnectionBad: could not translate host name "demarche-numerique-postgres.database.svc.cluster.local" to address: Name or service not known (PG::ConnectionBad)
+    value: "demarche-numerique-postgres.hnoel-dev.svc.cluster.local"
   - name: DB_PASSWORD
     value: "tps_development"
   - name: DB_POOL

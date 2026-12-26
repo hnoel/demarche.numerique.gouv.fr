@@ -70,7 +70,7 @@ spec:
               value: {{ .Values.database.name | quote }}
           ports:
             - name: postgres
-              containerPort: 5432
+              containerPort: {{ .Values.database.port }}
               protocol: TCP
               # persistence:
               #   enabled: true
