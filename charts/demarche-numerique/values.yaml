@@ -1,5 +1,5 @@
 ---
-replicaCount: 2
+replicaCount: 1
 
 image:
   repository: image-registry.openshift-image-registry.svc:5000/hnoel-dev/demarche-numerique
@@ -9,6 +9,11 @@ image:
   pullPolicy: IfNotPresent
 
 database:
+  #repository: registry.access.redhat.com/hi/postgresql
+  #tag: "latest"
+  repository: docker.io/postgis/postgis
+  tag: "19-master"
+  #repository: ghcr.io/hnoel/demarche.numerique.gouv.fr
   username: "tps_development"
   password: "tps_development"
   name: "tps"
@@ -326,7 +331,7 @@ env:
     value: ""
   - name: YAHOO_CLIENT_SECRET
     value: ""
-# Si tu as besoin de secrets (ex. JWT, DB password) :
+
 secret:
   enabled: true
   name: demarche-numerique-secret

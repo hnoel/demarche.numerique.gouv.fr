@@ -55,11 +55,11 @@ spec:
     spec:
       containers:
         - name: "{{ .Chart.Name }}-postgres"
-          image: registry.access.redhat.com/hi/postgresql:latest
+          image: "{{ .Values.database.repository }}:{{ .Values.database.tag }}"
           imagePullPolicy: IfNotPresent
           env:
             - name: POSTGRES_USER
-              value: {{ .Values.database.user | quote }}
+              value: {{ .Values.database.username | quote }}
             - name: POSTGRES_PASSWORD
               value: {{ .Values.database.password | quote }}
               #valueFrom:
@@ -75,9 +75,9 @@ spec:
               # persistence:
               #   enabled: true
               #   size: 10Gi
-          readinessProbe:
-            exec:
-              command: ["pg_isready", "-U", {{ .Values.database.user | quote }}]
-            initialDelaySeconds: 5
-            periodSeconds: 5
+          #readinessProbe:
+          #  exec:
+          #    command: ["pg_isready", "--username", {{ .Values.database.user | quote }}]
+          #  initialDelaySeconds: 5
+          #  periodSeconds: 5
 ...
