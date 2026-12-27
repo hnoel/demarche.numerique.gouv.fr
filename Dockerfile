@@ -85,9 +85,9 @@ ENV \
     API_EDUCATION_URL="https://data.education.gouv.fr/api/records/1.0" \
     API_ENTREPRISE_DEFAULT_SIRET="put_your_own_siret" \
     API_ENTREPRISE_KEY="" \
-    API_GEO_DEGRADED_MODE="enabled"
-    API_GEO_URL="https://geo.api.gouv.fr"
-    API_TOKEN_MAX_LIFETIME_IN_DAYS="365"
+    API_GEO_DEGRADED_MODE="enabled" \
+    API_GEO_URL="https://geo.api.gouv.fr" \
+    API_TOKEN_MAX_LIFETIME_IN_DAYS="365" \
     APP_HOST="localhost:3000" \
     AR_ENCRYPTION_KEY_DERIVATION_SALT="" \
     AR_ENCRYPTION_PRIMARY_KEY="" \
@@ -98,8 +98,8 @@ ENV \
     DB_POOL="" \
     DB_USERNAME="tps_development" \
     DB_PORT="5432" \
-    DS_PROXY_URL=""
-    DSFR_ACCEPT_LICENSE="1"
+    DS_PROXY_URL="" \
+    DSFR_ACCEPT_LICENSE="1" \
     FOG_OPENSTACK_API_KEY="" \
     FOG_OPENSTACK_REGION="" \
     FOG_OPENSTACK_URL="" \
@@ -114,9 +114,9 @@ ENV \
     SENTRY_DSN_RAILS="" \
     SENTRY_ENABLED="disabled" \
     SKYLIGHT_AUTHENTICATION_KEY="" \
-    STRICT_EMAIL_VALIDATION_STARTS_ON="2024-02-19"
-    UNIVERSIGN_API_URL="https://ws.universign.eu/tsa/post/"
-    UNIVERSIGN_USERPWD=""
+    STRICT_EMAIL_VALIDATION_STARTS_ON="2024-02-19" \
+    UNIVERSIGN_API_URL="https://ws.universign.eu/tsa/post/" \
+    UNIVERSIGN_USERPWD="" \
     TRUSTED_NETWORKS="" \
     WEASYPRINT_URL="http://127.0.0.1:5000/pdf"
 
