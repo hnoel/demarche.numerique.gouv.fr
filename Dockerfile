@@ -81,7 +81,7 @@ RUN chmod a+x $APP_PATH/app/lib/*.sh
 # required at next step
 ENV \
     ACTIVE_STORAGE_SERVICE="local" \
-    API_ADRESSE_URL="https://data.geopf.fr/geocodage"" \
+    API_ADRESSE_URL="https://data.geopf.fr/geocodage" \
     API_EDUCATION_URL="https://data.education.gouv.fr/api/records/1.0" \
     API_ENTREPRISE_DEFAULT_SIRET="put_your_own_siret" \
     API_ENTREPRISE_KEY="" \
