@@ -5,6 +5,7 @@ FROM docker.io/oven/bun:1 AS bun
 WORKDIR /app
 COPY package.json bun.lock* /app/
 COPY patches /app/patches/
+# required for next step building
 ENV DSFR_ACCEPT_LICENSE='1'
 RUN bun install --frozen-lockfile --production
 #--------------------------------------------------
@@ -77,6 +78,47 @@ RUN bundle config specific_platform x86_64-linux && \
 COPY --chown=userapp:userapp . ${APP_PATH}
 RUN chmod a+x $APP_PATH/app/lib/*.sh
 
+# required at next step
+ENV \
+    ACTIVE_STORAGE_SERVICE="local" \
+    API_ADRESSE_URL="https://data.geopf.fr/geocodage"" \
+    API_EDUCATION_URL="https://data.education.gouv.fr/api/records/1.0" \
+    API_ENTREPRISE_DEFAULT_SIRET="put_your_own_siret" \
+    API_ENTREPRISE_KEY="" \
+    API_GEO_DEGRADED_MODE="enabled"
+    API_GEO_URL="https://geo.api.gouv.fr"
+    API_TOKEN_MAX_LIFETIME_IN_DAYS="365"
+    APP_HOST="localhost:3000" \
+    AR_ENCRYPTION_KEY_DERIVATION_SALT="" \
+    AR_ENCRYPTION_PRIMARY_KEY="" \
+    CLAMAV_ENABLED="disabled" \
+    DB_DATABASE="tps" \
+    DB_HOST="postgres" \
+    DB_PASSWORD="tps_development" \
+    DB_POOL="" \
+    DB_USERNAME="tps_development" \
+    DB_PORT="5432" \
+    DS_PROXY_URL=""
+    DSFR_ACCEPT_LICENSE="1"
+    FOG_OPENSTACK_API_KEY="" \
+    FOG_OPENSTACK_REGION="" \
+    FOG_OPENSTACK_URL="" \
+    FOG_OPENSTACK_USERNAME="" \
+    GRAPHQL_MAX_COMPLEXITY="60000" \
+    INVISIBLE_CAPTCHA_SECRET="kikooloool" \
+    LOGRAGE_ENABLED="disabled" \
+    LOGRAGE_SOURCE="tps_local" \
+    SECRET_KEY_BASE="for production read above and generate a real secret!" \
+    SENTRY_CURRENT_ENV="development" \
+    SENTRY_DSN_JS="" \
+    SENTRY_DSN_RAILS="" \
+    SENTRY_ENABLED="disabled" \
+    SKYLIGHT_AUTHENTICATION_KEY="" \
+    STRICT_EMAIL_VALIDATION_STARTS_ON="2024-02-19"
+    UNIVERSIGN_API_URL="https://ws.universign.eu/tsa/post/"
+    UNIVERSIGN_USERPWD=""
+    TRUSTED_NETWORKS="" \
+    WEASYPRINT_URL="http://127.0.0.1:5000/pdf"
 
 #----- Precompile assets
 RUN RAILS_ENV=production NODE_OPTIONS=--max-old-space-size=4000 bundle exec rails assets:precompile --trace
