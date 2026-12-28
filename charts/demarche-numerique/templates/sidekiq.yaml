@@ -1,0 +1,28 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-sidekiq
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: {{ .Release.Name }}-sidekiq
+  template:
+    metadata:
+      labels:
+        app: {{ .Release.Name }}-sidekiq
+    spec:
+      containers:
+        - name: sidekiq
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          # "command" replaces the image entrypoint, so migrations only run in the web pod
+          command: ["bundle", "exec", "sidekiq", "-C", "config/sidekiq.yml"]
+          env:
+            {{- $vars := list }}
+            {{- range .Values.env }}{{ if ne .name "DB_POOL" }}{{ $vars = append $vars . }}{{ end }}{{ end }}
+            {{- include "dn.env" (dict "Values" (dict "env" $vars) "Release" .Release) | nindent 12 }}
+            - name: DB_POOL
+              value: {{ .Values.sidekiq.dbPool | quote }}
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}

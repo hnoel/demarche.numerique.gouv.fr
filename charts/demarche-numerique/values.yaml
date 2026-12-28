@@ -4,16 +4,14 @@ replicaCount: 1
 image:
   repository: image-registry.openshift-image-registry.svc:5000/hnoel-dev/demarche-numerique
   tag: "latest"
-  #repository: ghcr.io/hnoel/demarche.numerique.gouv.fr
+  #repository:  ghcr.io/hnoel/demarche.numerique.gouv.fr
   #tag: "main"
   pullPolicy: IfNotPresent
 
 database:
-  #repository: registry.access.redhat.com/hi/postgresql
-  #tag: "latest"
   repository: docker.io/postgis/postgis
-  tag: "19-master"
-  #repository: ghcr.io/hnoel/demarche.numerique.gouv.fr
+  tag: "latest"
+  storage: 5Gi
   username: "tps_development"
   password: "tps_development"
   name: "tps"
@@ -40,7 +38,7 @@ env:
   - name: DJANGO_SETTINGS_ENV
     value: "production"
   - name: ACTIVE_STORAGE_SERVICE
-    value: "s3"
+    value: "local"
   - name: AGENT_CONNECT_ENABLED
     value: ""
   - name: AGENT_CONNECT_ID
@@ -331,6 +329,21 @@ env:
     value: ""
   - name: YAHOO_CLIENT_SECRET
     value: ""
+
+# Valkey (Redis-compatible): one for Sidekiq jobs, one for the Rails cache
+valkey:
+  image: registry.access.redhat.com/hi/valkey:latest
+  cacheMaxMemory: 200mb
+  persistence:
+    size: 1Gi
+
+sidekiq:
+  dbPool: "25" # must cover the concurrency set in config/sidekiq.yml
+
+# Delayed Job worker: enable only if your app still ships bin/delayed_job
+worker:
+  enabled: false
+  args: "--pool=*:5"
 
 secret:
   enabled: true

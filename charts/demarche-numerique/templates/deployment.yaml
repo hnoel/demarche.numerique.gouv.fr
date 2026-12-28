@@ -15,16 +15,14 @@ spec:
     metadata:
       labels:
         app: {{ .Chart.Name }}
+        component: web
     spec:
       containers:
         - name: {{ .Chart.Name }}
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           env:
-            {{- range .Values.env }}
-            - name: {{ .name }}
-              value: {{ .value | quote }}
-            {{- end }}
+            {{- include "dn.env" . | nindent 12 }}
           resources:
             limits:
               cpu: {{ .Values.resources.limits.cpu }}
@@ -33,7 +31,7 @@ spec:
               cpu: {{ .Values.resources.requests.cpu }}
               memory: {{ .Values.resources.requests.memory }}
           ports:
-            - containerPort: 8000   # Port interne de l’app (à adapter)
+            - containerPort: 3000   # Rails
 ---
 # PostgreSQL Configuration using Red Hat Hardened Image
 apiVersion: apps/v1
@@ -45,6 +43,8 @@ metadata:
     chart: "{{ .Chart.Name }}-{{ .Chart.Version }}"
 spec:
   replicas: 1
+  strategy:
+    type: Recreate # never two postgres on the same volume
   selector:
     matchLabels:
       app: {{ .Chart.Name }}
@@ -52,6 +52,7 @@ spec:
     metadata:
       labels:
         app: {{ .Chart.Name }}
+        component: postgres
     spec:
       containers:
         - name: "{{ .Chart.Name }}-postgres"
@@ -68,6 +69,8 @@ spec:
               #    key: {{ .Values.database.secretKey }}
             - name: POSTGRES_DB
               value: {{ .Values.database.name | quote }}
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
           ports:
             - name: postgres
               containerPort: {{ .Values.database.port }}
@@ -75,9 +78,44 @@ spec:
               # persistence:
               #   enabled: true
               #   size: 10Gi
-          #readinessProbe:
-          #  exec:
-          #    command: ["pg_isready", "--username", {{ .Values.database.user | quote }}]
-          #  initialDelaySeconds: 5
-          #  periodSeconds: 5
+          startupProbe:
+            exec:
+              # TCP, so the temporary server used during initdb does not count as ready
+              command: ["pg_isready", "-h", "127.0.0.1", "-p", "5432", "-U", {{ .Values.database.username | quote }}, "-d", {{ .Values.database.name | quote }}]
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 30
+          readinessProbe:
+            exec:
+              # TCP, so the temporary server used during initdb does not count as ready
+              command: ["pg_isready", "-h", "127.0.0.1", "-p", "5432", "-U", {{ .Values.database.username | quote }}, "-d", {{ .Values.database.name | quote }}]
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            exec:
+              # TCP, so the temporary server used during initdb does not count as ready
+              command: ["pg_isready", "-h", "127.0.0.1", "-p", "5432", "-U", {{ .Values.database.username | quote }}, "-d", {{ .Values.database.name | quote }}]
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 6
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: {{ .Release.Name }}-postgres
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ .Release.Name }}-postgres
+  #annotations:
+  #  helm.sh/resource-policy: keep
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: {{ .Values.database.storage }}
 ...

@@ -1,0 +1,92 @@
+---
+apiVersion: image.openshift.io/v1
+kind: ImageStream
+metadata:
+  name: demarche-numerique-postgis
+  namespace: hnoel-dev
+spec:
+  lookupPolicy:
+    local: false
+---
+kind: BuildConfig
+apiVersion: build.openshift.io/v1
+metadata:
+  name: demarche-numerique-postgis
+  namespace: hnoel-dev
+spec:
+  # Where should the built image go?
+  output:
+    to:
+      kind: ImageStreamTag
+      name: demarche-numerique-postgis:latest
+  # Where is your source code?
+  source:
+    type: Dockerfile
+    sourceSecret:
+      name: github
+    dockerfile: |
+      # PostgreSQL (Red Hat hardened image) + PostGIS built from source
+      FROM registry.access.redhat.com/hi/postgresql:latest-builder AS builder
+      ARG GEOS_VERSION=3.14.1
+      ARG PROJ_VERSION=9.8.1
+      ARG POSTGIS_VERSION=3.6.4
+      USER root
+      RUN dnf install -y --skip-broken gcc gcc-c++ make cmake perl tar gzip bzip2 findutils \
+              libxml2-devel sqlite sqlite-devel postgresql-server-devel && \
+          dnf clean all
+      WORKDIR /src
+      ADD https://download.osgeo.org/geos/geos-${GEOS_VERSION}.tar.bz2 geos.tar.bz2
+      ADD https://download.osgeo.org/proj/proj-${PROJ_VERSION}.tar.gz proj.tar.gz
+      ADD https://download.osgeo.org/postgis/source/postgis-${POSTGIS_VERSION}.tar.gz postgis.tar.gz
+      RUN mkdir geos proj postgis && \
+          tar xjf geos.tar.bz2 -C geos --strip-components=1 && \
+          tar xzf proj.tar.gz -C proj --strip-components=1 && \
+          tar xzf postgis.tar.gz -C postgis --strip-components=1
+      
+      RUN cmake -S geos -B geos/build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF \
+                -DCMAKE_INSTALL_PREFIX=/opt/gis -DCMAKE_INSTALL_LIBDIR=lib &&\
+          cmake --build geos/build -j"$(nproc)" && cmake --install geos/build
+      RUN cmake -S proj -B proj/build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF \
+                -DENABLE_TIFF=OFF -DENABLE_CURL=OFF -DBUILD_APPS=OFF \
+                -DCMAKE_INSTALL_PREFIX=/opt/gis -DCMAKE_INSTALL_LIBDIR=lib && \
+          cmake --build proj/build -j"$(nproc)" && cmake --install proj/build
+      
+      WORKDIR /src/postgis
+      ENV PKG_CONFIG_PATH=/opt/gis/lib/pkgconfig
+      # no raster (needs GDAL), protobuf or JSON import; rpath lets postgres find /opt/gis/lib
+      RUN LDFLAGS="-Wl,-rpath,/opt/gis/lib" \
+          ./configure --with-geosconfig=/opt/gis/bin/geos-config \
+                      --without-raster --without-protobuf --without-json && \
+          make -j"$(nproc)" && make install DESTDIR=/out
+      
+      # gather the shared libraries the runtime image may lack (never glibc itself)
+      RUN mkdir -p /out/opt/gis/lib /out/opt/gis/share && \
+          cp -a /opt/gis/lib/*.so* /out/opt/gis/lib/ && \
+          cp -a /opt/gis/share/proj /out/opt/gis/share/ && \
+          { find /out -name '*.so*' -type f; } | xargs ldd | awk '$2=="=>" && $3 ~ /^\// {print $3}' | sort -u \
+          | grep -Ev '/(libc|libm|libdl|libpthread|librt|ld-linux[^/]*)\.so|^/opt/gis' \
+          | xargs -I{} cp -L {} /out/opt/gis/lib/
+      
+      FROM registry.access.redhat.com/hi/postgresql:latest
+      COPY --from=builder /out/ /
+      ENV PROJ_DATA=/opt/gis/share/proj \
+          LD_LIBRARY_PATH=/opt/gis/lib
+      # fails the build early if the probe command is missing
+      RUN ["pg_isready", "--version"]
+  # How should OpenShift build your app?
+  strategy:
+    type: Docker
+    dockerStrategy:
+      env:
+        - name: "BUILD_LOGLEVEL"
+          value: "2"
+  # Prevent builds from using too many resources
+  resources:
+    limits:
+      cpu: "4"
+      memory: "4Gi"
+    requests:
+      cpu: "100m"
+      memory: "256Mi"
+  completionDeadlineSeconds: 1800
+...

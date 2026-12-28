@@ -9,11 +9,12 @@ spec:
   type: {{ .Values.service.type }}
   ports:
     - port: {{ .Values.service.port }}
-      targetPort: 8000
+      targetPort: 3000
       protocol: TCP
       name: http
   selector:
     app: {{ .Chart.Name }}
+    component: web
 ---
 apiVersion: v1
 kind: Service
@@ -30,4 +31,5 @@ spec:
       name: db
   selector:
     app: {{ .Chart.Name }}
+    component: postgres
 ...

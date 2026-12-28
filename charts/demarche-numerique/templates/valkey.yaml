@@ -1,0 +1,90 @@
+{{- range $name, $persist := dict "valkey" true "valkey-cache" false }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $.Release.Name }}-{{ $name }}
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: {{ $.Release.Name }}-{{ $name }}
+  template:
+    metadata:
+      labels:
+        app: {{ $.Release.Name }}-{{ $name }}
+    spec:
+      containers:
+        - name: valkey
+          image: {{ $.Values.valkey.image | quote }}
+          command: ["valkey-server"]
+          args:
+            # no password: reachable by any pod allowed by your network policies
+            - --protected-mode
+            - "no"
+            - --dir
+            - /data
+            {{- if $persist }}
+            - --appendonly
+            - "yes"
+            - --maxmemory-policy
+            - noeviction
+            {{- else }}
+            - --appendonly
+            - "no"
+            - --save
+            - ""
+            - --maxmemory
+            - {{ $.Values.valkey.cacheMaxMemory | quote }}
+            - --maxmemory-policy
+            - allkeys-lru
+            {{- end }}
+          ports:
+            - containerPort: 6379
+          readinessProbe:
+            tcpSocket:
+              port: 6379
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          volumeMounts:
+            - name: data
+              mountPath: /data
+      volumes:
+        - name: data
+          {{- if $persist }}
+          persistentVolumeClaim:
+            claimName: {{ $.Release.Name }}-{{ $name }}
+          {{- else }}
+          emptyDir: {}
+          {{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $.Release.Name }}-{{ $name }}
+spec:
+  selector:
+    app: {{ $.Release.Name }}-{{ $name }}
+  ports:
+    - port: 6379
+      targetPort: 6379
+{{- if $persist }}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ $.Release.Name }}-{{ $name }}
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: {{ $.Values.valkey.persistence.size }}
+{{- end }}
+{{- end }}
